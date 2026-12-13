@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نموذج تفاعلي لنظام تعليمي | التمرين الثالث</title>
+    <!-- استيراد خط Cairo العربي الواضح والمتناسق -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- استيراد مكتبة Tailwind CSS للتصميم المتجاوب والحديث -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* تنسيقات إضافية لضمان سلاسة الانتقالات ووضوح التفاعل */
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .screen-transition {
+            transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .screen-hidden {
+            opacity: 0;
+            transform: translateY(12px);
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+        }
+        .screen-active {
+            opacity: 1;
+            transform: translateY(0);
+            position: relative;
+        }
+        /* تأثير النبض الخفيف للإشارة للعناصر المحسنة */
+        @keyframes softPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+            50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+        }
+        .improved-highlight {
+            animation: softPulse 2.5s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800 antialiased selection:bg-brand-100 selection:text-brand-900">
+
+    <!-- =====================================================================
+         1. شريط أدوات المصمم / المقيم (للتبديل بين الإصدارات وعرض التوثيق)
+         ===================================================================== -->
+    <header id="designer-toolbar" class="bg-slate-900 text-white border-b border-slate-700 sticky top-0 z-40 shadow-md transition-all duration-300">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- عنوان المشروع التفاعلي -->
+            <div class="flex items-center gap-2.5">
+                <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-brand-600 text-white font-bold text-sm">
+                    UI
+                </span>
+                <div>
+                    <h1 class="text-sm sm:text-base font-bold leading-tight">النموذج التفاعلي (Prototype) - التمرين الثالث</h1>
+                    <p class="text-[11px] text-slate-400">محاكاة بيئة Figma: البساطة • الاتساق • الوضوح • التغذية الراجعة</p>
+                </div>
+            </div>
+
+            <!-- أزرار التحكم بالمقارنة والتوثيق -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- محول الإصدار (قبل التحسين / بعد التحسين) -->
+                <div class="bg-slate-800 p-1 rounded-xl border border-slate-700 flex items-center text-xs sm:text-sm">
+                    <button id="btn-v1" onclick="setVersion('v1')" class="px-3 py-1.5 rounded-lg font-semibold transition-all text-slate-300 hover:text-white">
+                        الإصدار الأول (قبل الملاحظات)
+                    </button>
+                    <button id="btn-v2" onclick="setVersion('v2')" class="px-3 py-1.5 rounded-lg font-semibold transition-all bg-emerald-600 text-white shadow-sm">
+                        الإصدار المحسّن (بعد الملاحظات) ✨
+                    </button>
+                </div>
+
+                <!-- زر فتح لوحة الملاحظات وقرارات التصميم -->
+                <button onclick="toggleDocsModal(true)" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 active:scale-95 text-white text-xs sm:text-sm font-semibold transition-all flex items-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    <span>الملاحظات وقرارات التصميم</span>
+                </button>
+
+                <!-- زر وضع لقطة الشاشة النظيفة -->
+                <button onclick="toggleScreenshotMode(true)" title="إخفاء شريط المصمم لالتقاط لقطة شاشة نظيفة للتسليم" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-medium transition-all flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">وضع لقطة الشاشة</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- زر عائم للخروج من وضع لقطة الشاشة عند تفعيله -->
+    <button id="exit-screenshot-btn" onclick="toggleScreenshotMode(false)" class="hidden fixed bottom-5 left-5 z-50 bg-slate-900/90 hover:bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-lg text-xs font-bold backdrop-blur-sm border border-slate-700 items-center gap-2 transition-all">
+        <span>إظهار شريط المصمم</span>
+        <span class="bg-slate-700 px-2 py-0.5 rounded-full text-[10px]">ESC</span>
+    </button>
+
+    <!-- =====================================================================
+         2. إطار المحاكاة الرئيسي (إطار التطبيق التعليمي - يحاكي إطار Figma)
+         ===================================================================== -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8 flex flex-col">
+        
+        <!-- شريط مؤشر حالة الإطار النشط ومبادئ التصميم المطبقة -->
+        <div id="frame-status-bar" class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+            <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-brand-500 inline-block"></span>
+                <span>الإطار النشط حالياً: <strong id="active-frame-name" class="text-slate-800">01_الشاشة_الرئيسية (Home Screen)</strong></span>
+            </div>
+            <div id="version-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+                <span>✓ الإصدار المحسّن: تم تفعيل التغذية الراجعة للبطاقات وتوحيد زر العودة</span>
+            </div>
+        </div>
+
+        <!-- حاوية الشاشة (تحاكي نافذة المتصفح/التطبيق التعليمي) -->
+        <div class="bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden flex-1 flex flex-col relative min-h-[580px]">
+            
+            <!-- الشريط العلوي الداخلي للتطبيق التعليمي (ثابت ومتسق في كلتا الشاشتين) -->
+            <nav class="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <!-- شعار المنصة التعليمية -->
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center text-white shadow-sm">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-extrabold text-slate-900 text-base sm:text-lg block leading-none">مختبر العلوم التفاعلي</span>
+                        <span class="text-xs text-slate-500 mt-1 block">الصف السادس الابتدائي • الفصل الدراسي الثاني</span>
+                    </div>
+                </div>
+
+                <!-- مؤشر التنقل السريع (Breadcrumbs) لتعزيز الوضوح -->
+                <div class="flex items-center gap-2 text-xs sm:text-sm bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200/70">
+                    <button onclick="navigateTo('home')" id="crumb-home" class="font-bold text-brand-600 transition-colors">الرئيسية</button>
+                    <span class="text-slate-400">/</span>
+                    <button onclick="navigateTo('bikes')" id="crumb-bikes" class="font-medium text-slate-400 hover:text-slate-700 transition-colors">شاشة الدراجات</button>
+                </div>
+            </nav>
+
+            <!-- منطقة التغذية الراجعة الفورية (Toast Banner) -->
+            <div id="feedback-banner" class="hidden mx-6 mt-4 px-4 py-3 rounded-xl bg-brand-50 border border-brand-200 text-brand-900 text-sm flex items-center justify-between gap-3 transition-all">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-xs font-bold shrink-0">✓</span>
+                    <span id="feedback-text" class="font-medium">تم الانتقال بنجاح!</span>
+                </div>
+                <button onclick="hideFeedback()" class="text-brand-600 hover:text-brand-800 text-xs font-bold px-2 py-1">إغلاق</button>
+            </div>
+
+            <!-- ===============================================================
+                 الشاشة الأولى: الشاشة الرئيسية (01_Home_Screen)
+                 =============================================================== -->
+            <section id="screen-home" class="screen-transition screen-active p-6 sm:p-8 flex-1 flex flex-col justify-between">
+                <div>
+                    <!-- بطاقة الترحيب وزر الانتقال الرئيسي إلى شاشة الدراجات -->
+                    <div class="bg-gradient-to-l from-brand-50 via-blue-50/60 to-white border border-brand-100 rounded-2xl p-6 sm:p-8 mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                        <div class="max-w-xl">
+                            <span class="inline-block px-3 py-1 rounded-full bg-brand-100 text-brand-700 text-xs font-bold mb-3">
+                                الوحدة الثانية: القوى والحركة والآلات البسيطة
+                            </span>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2.5 leading-snug">
+                                أهلاً بك يا بطل في رحلة استكشاف العلوم!
+                            </h2>
+                            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                                تعرّف اليوم على كيفية عمل الآلات البسيطة والمركّبة في حياتنا اليومية من خلال التطبيق العملي التفاعلي على الدراجة الهوائية.
+                            </p>
+                        </div>
+
+                        <!-- الزر التفاعلي الرئيسي المطلوب في التمرين: ينقل من الشاشة الرئيسية إلى شاشة الدراجات -->
+                        <div class="w-full md:w-auto shrink-0 flex flex-col items-center">
+                            <button onclick="navigateTo('bikes')" class="w-full md:w-auto group relative inline-flex items-center justify-center gap-3 bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-bold text-base px-7 py-4 rounded-xl shadow-lg shadow-brand-600/25 transition-all duration-200 cursor-pointer">
+                                <span>الانتقال إلى شاشة الدراجات</span>
+                                <svg class="w-5 h-5 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                                </svg>
+                            </button>
+                            <span class="text-[11px] text-slate-500 mt-2">اضغط لبدء الدرس التفاعلي (تفاعل On Click)</span>
+                        </div>
+                    </div>
+
+                    <!-- قسم الوحدات التعليمية (تطبيق مبدأ البساطة والاتساق: 3 بطاقات نظيفة فقط) -->
+                    <div class="mb-3 flex items-center justify-between">
+                        <h3 class="text-base sm:text-lg font-bold text-slate-800">الوحدات التعليمية المتاحة</h3>
+                        <span class="text-xs text-slate-500">تقدمك العام: <strong>65%</strong></span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- بطاقة 1: درس الدراجات (نشط ومتاح) -->
+                        <div onclick="navigateTo('bikes')" class="group cursor-pointer rounded-2xl border-2 border-brand-500 bg-white p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl">🚲</span>
+                                    <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">متاح الآن</span>
+                                </div>
+                                <h4 class="font-bold text-slate-900 text-base mb-1 group-hover:text-brand-600 transition-colors">درس الدراجات الهوائية</h4>
+                                <p class="text-xs text-slate-500 leading-relaxed">دراسة التروس، المكابح، ونقل الحركة الدائرية.</p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-brand-600">
+                                <span>افتح شاشة الدراجات</span>
+                                <span>←</span>
+                            </div>
+                        </div>
+
+                        <!-- بطاقة 2: وحدة الطاقة -->
+                        <div onclick="showFeedback('وحدة (تحولات الطاقة) ستُفتح بعد إتمام درس الدراجات.')" class="cursor-pointer rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white p-5 transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">⚡</span>
+                                    <span class="px-2.5 py-1 rounded-full bg-slate-200/70 text-slate-600 text-xs font-semibold">مكتمل (90%)</span>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-base mb-1">تحولات الطاقة</h4>
+                                <p class="text-xs text-slate-500 leading-relaxed">الطاقة الحركية وطاقة الوضع في الأجسام المتحركة.</p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs font-medium text-slate-500">
+                                <span>مراجعة الملخص</span>
+                                <span>✓</span>
+                            </div>
+                        </div>
+
+                        <!-- بطاقة 3: الدوائر الكهربائية -->
+                        <div onclick="showFeedback('هذه الوحدة مجدولة للأسبوع القادم.')" class="cursor-pointer rounded-2xl border border-slate-200 bg-slate-50/60 hover:bg-white p-5 transition-all flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-3">
+                                    <span class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">💡</span>
+                                    <span class="px-2.5 py-1 rounded-full bg-slate-200/70 text-slate-600 text-xs font-semibold">قريباً</span>
+                                </div>
+                                <h4 class="font-bold text-slate-800 text-base mb-1">الدوائر الكهربائية</h4>
+                                <p class="text-xs text-slate-500 leading-relaxed">التوصيل على التوالي والتوازي والمقاومات.</p>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-200/60 flex items-center justify-between text-xs font-medium text-slate-400">
+                                <span>غير متاح بعد</span>
+                                <span>🔒</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تذييل الشاشة الرئيسية يوضح المبادئ المطبقة -->
+                <div class="mt-8 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                    <span>المبادئ المطبقة: البساطة في التخطيط • وضوح زر الانتقال الرئيسي</span>
+                    <span>Figma Frame: 01_Home_Screen</span>
+                </div>
+            </section>
+
+            <!-- ===============================================================
+                 الشاشة الثانية: شاشة الدراجات (02_Bikes_Screen)
+                 =============================================================== -->
+            <section id="screen-bikes" class="screen-transition screen-hidden p-6 sm:p-8 flex-1 flex flex-col justify-between">
+                <div>
+                    <!-- رأس شاشة الدراجات مع زر العودة (يتغير حجمه واتساقه بين الإصدار الأول والمحسّن) -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-100">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="px-2.5 py-0.5 rounded-md bg-brand-100 text-brand-700 text-xs font-bold">درس تفاعلي</span>
+                                <span class="text-xs text-slate-400">المدة المقدرة: 10 دقائق</span>
+                            </div>
+                            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">شاشة الدراجات: كيف تعمل الدراجة الهوائية؟</h2>
+                        </div>
+
+                        <!-- زر العودة للرئيسية: يتبدل مظهره بين الإصدار الأول (صغير) والمحسّن (متسق وواضح) -->
+                        <div id="back-btn-container">
+                            <!-- يتم حقن الزر المناسب عبر JavaScript حسب الإصدار المختار -->
+                        </div>
+                    </div>
+
+                    <!-- رسم توضيحي مبسط + بطاقات الأجزاء التفاعلية -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                        
+                        <!-- العمود الأيمن: الرسم التفاعلي للدراجة الهوائية (SVG نظيف) -->
+                        <div class="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200/80 p-5 flex flex-col items-center justify-center text-center">
+                            <svg class="w-full max-w-[260px] h-auto my-2" viewBox="0 0 320 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <!-- العجلة الخلفية -->
+                                <circle cx="75" cy="140" r="42" stroke="#1e3a8a" stroke-width="6" fill="#eff6ff"/>
+                                <circle cx="75" cy="140" r="8" fill="#2563eb"/>
+                                <!-- العجلة الأمامية -->
+                                <circle cx="245" cy="140" r="42" stroke="#1e3a8a" stroke-width="6" fill="#eff6ff"/>
+                                <circle cx="245" cy="140" r="8" fill="#2563eb"/>
+                                <!-- هيكل الدراجة -->
+                                <path d="M75 140 L145 140 L195 85 L115 85 Z" stroke="#2563eb" stroke-width="6" stroke-linejoin="round"/>
+                                <path d="M195 85 L245 140" stroke="#2563eb" stroke-width="6" stroke-linecap="round"/>
+                                <!-- المقود والمقعد -->
+                                <path d="M115 85 L105 60 M92 60 L120 60" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+                                <path d="M195 85 L188 55 L208 55" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+                                <!-- التروس والبدالات -->
+                                <circle cx="145" cy="140" r="14" fill="#f59e0b" stroke="#b45309" stroke-width="3"/>
+                            </svg>
+                            <p class="text-xs text-slate-600 font-medium mt-2">
+                                انقر على أي جزء من أجزاء الدراجة في البطاقات المجاورة لاستكشاف وظيفته الفيزيائية.
+                            </p>
+                        </div>
+
+                        <!-- العمود الأيسر: البطاقات التفاعلية لأجزاء الدراجة -->
+                        <div class="lg:col-span-7 flex flex-col gap-3">
+                            <!-- بطاقة 1: التروس -->
+                            <button onclick="selectBikePart('gears')" id="card-gears" class="text-right w-full p-4 rounded-xl border border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50/30 transition-all flex items-center justify-between gap-4 cursor-pointer">
+                                <div class="flex items-center gap-3.5">
+                                    <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-lg shrink-0">⚙️</span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-900 text-base">1. التروس والسلسلة (Gears)</h3>
+                                        <p class="text-xs text-slate-500">نقل القوة من الدواسات إلى العجلة الخلفية وتغيير السرعة.</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-brand-600 shrink-0">استكشف ←</span>
+                            </button>
+
+                            <!-- بطاقة 2: المكابح -->
+                            <button onclick="selectBikePart('brakes')" id="card-brakes" class="text-right w-full p-4 rounded-xl border border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50/30 transition-all flex items-center justify-between gap-4 cursor-pointer">
+                                <div class="flex items-center gap-3.5">
+                                    <span class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-lg shrink-0">🛑</span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-900 text-base">2. المكابح والاحتكاك (Brakes)</h3>
+                                        <p class="text-xs text-slate-500">توليد قوة احتكاك لإبطاء حركة العجلات وإيقاف الدراجة بأمان.</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-brand-600 shrink-0">استكشف ←</span>
+                            </button>
+
+                            <!-- بطاقة 3: العجلات -->
+                            <button onclick="selectBikePart('wheels')" id="card-wheels" class="text-right w-full p-4 rounded-xl border border-slate-200 bg-white hover:border-brand-400 hover:bg-brand-50/30 transition-all flex items-center justify-between gap-4 cursor-pointer">
+                                <div class="flex items-center gap-3.5">
+                                    <span class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-lg shrink-0">🛞</span>
+                                    <div>
+                                        <h3 class="font-bold text-slate-900 text-base">3. العجلة والمحور (Wheel & Axle)</h3>
+                                        <p class="text-xs text-slate-500">تقليل الاحتكاك مع الطريق وتحويل الحركة الدائرية إلى انتقال للأمام.</p>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-brand-600 shrink-0">استكشف ←</span>
+                            </button>
+
+                            <!-- صندوق التغذية الراجعة التعليمية الفورية (يظهر بوضوح في الإصدار المحسّن عند النقر) -->
+                            <div id="part-feedback-box" class="hidden mt-2 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 transition-all">
+                                <div class="flex items-start gap-3">
+                                    <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm font-bold shrink-0 mt-0.5">💡</span>
+                                    <div>
+                                        <h4 id="part-feedback-title" class="font-bold text-sm text-emerald-900 mb-1">عنوان الجزء</h4>
+                                        <p id="part-feedback-desc" class="text-xs sm:text-sm text-emerald-800 leading-relaxed">شرح التغذية الراجعة الفورية للمتعلم.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تذييل شاشة الدراجات -->
+                <div class="mt-8 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                    <span>المبادئ المطبقة: الاتساق البصري • التغذية الراجعة الفورية للمتعلم</span>
+                    <span>Figma Frame: 02_Bikes_Screen</span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- =====================================================================
+         3. نافذة التوثيق (ملاحظات الزميل، التحسينات، ووصف قرارات التصميم)
+         ===================================================================== -->
+    <div id="docs-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-6 sm:p-8">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
+                <div>
+                    <span class="text-xs font-bold text-brand-600 uppercase tracking-wider">ملف التوثيق والتسليم</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">ملاحظات الاختبار وقرارات التصميم</h2>
+                </div>
+                <button onclick="toggleDocsModal(false)" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold transition-colors">
+                    ✕
+                </button>
+            </div>
+
+            <div class="space-y-6">
+                <!-- القسم 1: ملاحظات الزميل (الخطوة 4) -->
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs">4</span>
+                        <span>نتائج اختبار النموذج مع زميل (ملاحظتان مسجّلتان)</span>
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+                            <span class="text-xs font-bold text-amber-800 block mb-1">الملاحظة الأولى (التغذية الراجعة):</span>
+                            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                عند النقر على بطاقات أجزاء الدراجة (التروس، المكابح، العجلات) في شاشة الدراجات، لم تظهر رسالة توضيحية فورية تؤكد تفاعل البطاقة أو تشرح أثرها العلمي.
+                            </p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+                            <span class="text-xs font-bold text-amber-800 block mb-1">الملاحظة الثانية (الاتساق والوضوح):</span>
+                            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                زر «العودة» في شاشة الدراجات كان صغيراً وباهتاً في الإصدار الأول مقارنة بحجم ووضوح الزر الرئيسي في الشاشة الرئيسية.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- القسم 2: التحسينات المنفذة (الخطوة 5) -->
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs">5</span>
+                        <span>التحسينات المنفذة بناءً على الملاحظات</span>
+                    </h3>
+                    <ul class="space-y-2 text-xs sm:text-sm text-slate-700 bg-emerald-50/50 border border-emerald-200/70 p-4 rounded-2xl">
+                        <li class="flex items-start gap-2">
+                            <span class="text-emerald-600 font-bold">✓</span>
+                            <span><strong>تفعيل التغذية الراجعة الفورية:</strong> إضافة إطار تمييز نشط وصندوق شرح تفاعلي يظهر مباشرة أسفل البطاقات عند اختيار أي جزء من الدراجة.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-emerald-600 font-bold">✓</span>
+                            <span><strong>توحيد زر التنقل والعودة:</strong> تكبير زر «العودة إلى الشاشة الرئيسية» وتنسيقه بحواف موحدة (12px) وتباين واضح ليتطابق مع هوية الأزرار في النظام.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- القسم 3: وصف قرارات التصميم الجاهز للنسخ (الخطوة 6) -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-brand-100 text-brand-700 flex items-center justify-center text-xs">6</span>
+                            <span>وصف قرارات التصميم (جاهز للنسخ في ملف التسليم)</span>
+                        </h3>
+                        <button onclick="copyDesignDescription()" id="copy-desc-btn" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-all">
+                            نسخ النص
+                        </button>
+                    </div>
+                    <div id="design-description-text" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        تم تصميم نموذجين مترابطين لنظام «مختبر العلوم التفاعلي» وفق مبادئ تجربة المستخدم التعليمية: اعتمدنا «البساطة» بتوزيع العناصر في بطاقات نظيفة ومساحات بيضاء مريحة، وحققنا «الاتساق» بتوحيد خط Cairo ولوحة الألوان الهادئة وحواف الأزرار (12px). كما عززنا «الوضوح» بإبراز زر الانتقال من الشاشة الرئيسية إلى شاشة الدراجات، وطبقنا «التغذية الراجعة» عبر رسائل التأكيد الفورية عند التفاعل مع أجزاء الدراجة، ثم حسّنا حجم زر العودة وتفاعل البطاقات بناءً على ملاحظات اختبار الزميل.
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 flex justify-end">
+                <button onclick="toggleDocsModal(false)" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition-colors">
+                    العودة إلى النموذج التفاعلي
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         4. المنطق البرمجي للتفاعل والتبديل بين الشاشات والإصدارات
+         ===================================================================== -->
+    <script>
+        // الحالة العامة للنموذج التفاعلي
+        let currentScreen = 'home';
+        let currentVersion = 'v2'; // 'v1' قبل التحسين | 'v2' بعد التحسين
+
+        // بيانات التغذية الراجعة التعليمية لأجزاء الدراجة
+        const bikePartsData = {
+            gears: {
+                title: 'تغذية راجعة: التروس والسلسلة (Gears)',
+                desc: 'أحسنت! عند استخدام ترس أمامي كبير وترس خلفي صغير، تزداد سرعة دوران العجلة الخلفية مقابل كل دورة للبدال، مما يناسب الطرق المستوية.'
+            },
+            brakes: {
+                title: 'تغذية راجعة: المكابح والاحتكاك (Brakes)',
+                desc: 'ممتاز! تضغط وسادات المكابح على إطار العجلة فتتحول الطاقة الحركية للدراجة إلى طاقة حرارية بفعل الاحتكاك وتنخفض السرعة.'
+            },
+            wheels: {
+                title: 'تغذية راجعة: العجلة والمحور (Wheel & Axle)',
+                desc: 'رائع! تعمل العجلة والمحور كآلة بسيطة تقلل مقاومة الاحتكاك مع الأرض وتضاعف المسافة المقطوعة مع كل دورة.'
+            }
+        };
+
+        // دالة الانتقال بين الشاشة الرئيسية وشاشة الدراجات
+        function navigateTo(screen) {
+            currentScreen = screen;
+            const homeEl = document.getElementById('screen-home');
+            const bikesEl = document.getElementById('screen-bikes');
+            const frameNameEl = document.getElementById('active-frame-name');
+            const crumbHome = document.getElementById('crumb-home');
+            const crumbBikes = document.getElementById('crumb-bikes');
+
+            if (screen === 'home') {
+                bikesEl.classList.remove('screen-active');
+                bikesEl.classList.add('screen-hidden');
+                homeEl.classList.remove('screen-hidden');
+                homeEl.classList.add('screen-active');
+
+                frameNameEl.textContent = '01_الشاشة_الرئيسية (Home Screen)';
+                crumbHome.className = 'font-bold text-brand-600 transition-colors';
+                crumbBikes.className = 'font-medium text-slate-400 hover:text-slate-700 transition-colors';
+                hideFeedback();
+            } else {
+                homeEl.classList.remove('screen-active');
+                homeEl.classList.add('screen-hidden');
+                bikesEl.classList.remove('screen-hidden');
+                bikesEl.classList.add('screen-active');
+
+                frameNameEl.textContent = '02_شاشة_الدراجات (Bikes Screen)';
+                crumbHome.className = 'font-medium text-slate-400 hover:text-slate-700 transition-colors';
+                crumbBikes.className = 'font-bold text-brand-600 transition-colors';
+                showFeedback('تم الانتقال إلى «شاشة الدراجات» بنجاح.');
+            }
+        }
+
+        // دالة التبديل بين الإصدار الأول (v1) والإصدار المحسّن (v2)
+        function setVersion(version) {
+            currentVersion = version;
+            const btnV1 = document.getElementById('btn-v1');
+            const btnV2 = document.getElementById('btn-v2');
+            const versionBadge = document.getElementById('version-badge');
+            const backBtnContainer = document.getElementById('back-btn-container');
+            const feedbackBox = document.getElementById('part-feedback-box');
+
+            if (version === 'v1') {
+                // تنسيق أزرار المحول العلوي
+                btnV1.className = 'px-3 py-1.5 rounded-lg font-semibold transition-all bg-amber-500 text-slate-950 shadow-sm';
+                btnV2.className = 'px-3 py-1.5 rounded-lg font-semibold transition-all text-slate-300 hover:text-white';
+
+                // شارة توضيحية للإصدار الأول
+                versionBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold';
+                versionBadge.innerHTML = '<span>⚠ الإصدار الأول (قبل التحسين): زر العودة صغير ولا توجد تغذية راجعة للبطاقات</span>';
+
+                // زر العودة في الإصدار الأول (صغير وأقل وضوحاً كما سجّل الزميل)
+                backBtnContainer.innerHTML = `
+                    <button onclick="navigateTo('home')" class="text-xs text-slate-400 hover:text-slate-600 underline px-2 py-1 rounded transition-colors">
+                        رجوع
+                    </button>
+                `;
+
+                // إخفاء صندوق التغذية الراجعة التفاعلي في الإصدار الأول
+                feedbackBox.classList.add('hidden');
+                resetCardsHighlight();
+            } else {
+                // تنسيق أزرار المحول العلوي
+                btnV2.className = 'px-3 py-1.5 rounded-lg font-semibold transition-all bg-emerald-600 text-white shadow-sm';
+                btnV1.className = 'px-3 py-1.5 rounded-lg font-semibold transition-all text-slate-300 hover:text-white';
+
+                // شارة توضيحية للإصدار المحسّن
+                versionBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold';
+                versionBadge.innerHTML = '<span>✓ الإصدار المحسّن: تم تفعيل التغذية الراجعة للبطاقات وتوحيد زر العودة</span>';
+
+                // زر العودة في الإصدار المحسّن (متسق في الحجم واللون والحواف 12px)
+                backBtnContainer.innerHTML = `
+                    <button onclick="navigateTo('home')" class="improved-highlight inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-bold text-sm border border-slate-300 transition-all cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                        </svg>
+                        <span>العودة إلى الشاشة الرئيسية</span>
+                    </button>
+                `;
+            }
+        }
+
+        // دالة التفاعل مع أجزاء الدراجة
+        function selectBikePart(partKey) {
+            resetCardsHighlight();
+            const selectedCard = document.getElementById('card-' + partKey);
+            const feedbackBox = document.getElementById('part-feedback-box');
+
+            if (currentVersion === 'v1') {
+                // في الإصدار الأول: لا تظهر تغذية راجعة واضحة (لتوضيح سبب ملاحظة الزميل)
+                showFeedback('في الإصدار الأول: تم النقر على البطاقة دون إظهار شرح تفاعلي (جرّب التبديل للإصدار المحسّن!).');
+                return;
+            }
+
+            // في الإصدار المحسّن: تمييز البطاقة وإظهار التغذية الراجعة الفورية
+            selectedCard.classList.remove('border-slate-200', 'bg-white');
+            selectedCard.classList.add('border-brand-600', 'bg-brand-50/60', 'ring-2', 'ring-brand-500/20');
+
+            const data = bikePartsData[partKey];
+            document.getElementById('part-feedback-title').textContent = data.title;
+            document.getElementById('part-feedback-desc').textContent = data.desc;
+            feedbackBox.classList.remove('hidden');
+        }
+
+        // إعادة ضبط تمييز البطاقات
+        function resetCardsHighlight() {
+            ['gears', 'brakes', 'wheels'].forEach(key => {
+                const card = document.getElementById('card-' + key);
+                if (card) {
+                    card.classList.remove('border-brand-600', 'bg-brand-50/60', 'ring-2', 'ring-brand-500/20');
+                    card.classList.add('border-slate-200', 'bg-white');
+                }
+            });
+        }
+
+        // إظهار وإخفاء شريط التنبيه العلوي
+        function showFeedback(message) {
+            const banner = document.getElementById('feedback-banner');
+            document.getElementById('feedback-text').textContent = message;
+            banner.classList.remove('hidden');
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedback-banner').classList.add('hidden');
+        }
+
+        // فتح وإغلاق نافذة الملاحظات وقرارات التصميم
+        function toggleDocsModal(show) {
+            const modal = document.getElementById('docs-modal');
+            if (show) {
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        // وضع لقطة الشاشة النظيفة (يخفي شريط المصمم لالتقاط صورة احترافية للتسليم)
+        function toggleScreenshotMode(enable) {
+            const toolbar = document.getElementById('designer-toolbar');
+            const statusBar = document.getElementById('frame-status-bar');
+            const exitBtn = document.getElementById('exit-screenshot-btn');
+
+            if (enable) {
+                toolbar.classList.add('hidden');
+                statusBar.classList.add('hidden');
+                exitBtn.classList.remove('hidden');
+                exitBtn.classList.add('flex');
+            } else {
+                toolbar.classList.remove('hidden');
+                statusBar.classList.remove('hidden');
+                exitBtn.classList.add('hidden');
+                exitBtn.classList.remove('flex');
+            }
+        }
+
+        // نسخ نص قرارات التصميم للحافظة
+        function copyDesignDescription() {
+            const text = document.getElementById('design-description-text').innerText;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            const btn = document.getElementById('copy-desc-btn');
+            const originalText = btn.textContent;
+            btn.textContent = 'تم النسخ ✓';
+            btn.classList.replace('bg-slate-900', 'bg-emerald-600');
+            setTimeout(() => {
+                btn.textContent = originalText;
+                btn.classList.replace('bg-emerald-600', 'bg-slate-900');
+            }, 2000);
+        }
+
+        // اختصار لوحة المفاتيح ESC للخروج من وضع لقطة الشاشة أو إغلاق النافذة
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                toggleScreenshotMode(false);
+                toggleDocsModal(false);
+            }
+        });
+
+        // تهيئة الحالة الافتراضية عند تحميل الصفحة
+        window.onload = () => {
+            setVersion('v2');
+        };
+    </script>
+</body>
+</html>
